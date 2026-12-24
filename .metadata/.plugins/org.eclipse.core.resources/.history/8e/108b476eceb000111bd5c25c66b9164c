@@ -1,0 +1,86 @@
+package soa.config;
+
+import java.util.Map;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.web.SecurityFilterChain;
+
+import io.jsonwebtoken.Claims;
+import soa.service.JWTService;
+
+@Configuration
+public class SecurityConfig {
+	
+	JWTService JWT;
+
+	public SecurityConfig(JWTService jWT) {
+		super();
+		JWT = jWT;
+	}
+	
+	@Bean
+	 SecurityFilterChain sfc(HttpSecurity http) throws Exception
+	 {
+		http.csrf(csrf->csrf.disable())
+		.authorizeHttpRequests(auth->auth
+				.requestMatchers("/users/**")
+				.permitAll()
+				
+				//ADMIN can access POST,GET,PUT and DELETE
+				.requestMatchers(HttpMethod.POST, "/books/**")
+				.hasRole("ADMIN")
+				
+				.requestMatchers(HttpMethod.GET, "/books/**")
+				.hasAnyRole("ADMIN","USER")
+				
+				.requestMatchers(HttpMethod.PUT, "/books/**")
+				.hasRole("ADMIN")
+				
+				.requestMatchers(HttpMethod.DELETE, "/books/**")
+				.hasRole("ADMIN")
+				
+				.anyRequest()
+				.authenticated()
+		).oauth2ResourceServer(oauth->oauth
+				.jwt(jwt->jwt.decoder(decoder()).jwtAuthenticationConverter(null))
+				
+		);
+		return http.build();
+	 }
+	
+	@Bean
+	JwtDecoder decoder() {
+		return token -> {
+			Claims claims = JWT.validateToken(token);
+			
+			return new Jwt(
+					token,
+					claims.getIssuedAt().toInstant(),
+					claims.getExpiration().toInstant(),
+					Map.of("alg","HS256"),
+					claims
+			);
+		};
+	}
+	
+	@Bean
+	JwtAuthenticationConverter jwtAuthConverter() {
+		JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+		authoritiesConverter.setAuthoritiesClaimName("role");
+		authoritiesConverter.setAuthorityPrefix("ROLE_");
+		
+		JwtAuthenticationConverter authConverter = new JwtAuthenticationConverter();
+		authConverter.setPrincipalClaimName(null);
+		authConverter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+		return authConverter;
+		
+	}
+
+}

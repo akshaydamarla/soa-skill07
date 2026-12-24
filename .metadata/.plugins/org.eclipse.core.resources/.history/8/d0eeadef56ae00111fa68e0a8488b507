@@ -1,0 +1,41 @@
+package soa.service;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+
+import soa.model.Users;
+import soa.repository.UsersRepository;
+
+@Service
+public class UsersService {
+	
+	UsersRepository repository;
+
+	public UsersService(UsersRepository repository) {
+		this.repository = repository;
+	}
+	
+	//validate user
+	public Object validateUser(String username, String password) {
+		Map<String, Object> response = new HashMap<>();
+		
+		try {
+		Users U = repository.validateCredentials(username, password);
+		response.put("Status", "Success");
+		response.put("Message","User Successfully logged in");
+		
+		
+		}catch(Exception e) {
+			response.put("Status", "Failure");
+			response.put("Message", e.getMessage());
+		}
+		
+		
+		
+		return response;
+	}
+	
+
+}

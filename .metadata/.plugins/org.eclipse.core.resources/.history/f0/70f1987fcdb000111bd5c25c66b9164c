@@ -1,0 +1,61 @@
+package soa.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+import io.jsonwebtoken.Claims;
+import soa.service.JWTService;
+
+@Configuration
+public class SecurityConfig {
+	
+	JWTService JWT;
+
+	public SecurityConfig(JWTService jWT) {
+		super();
+		JWT = jWT;
+	}
+	
+	@Bean
+	 SecurityFilterChain sfc(HttpSecurity http) throws Exception
+	 {
+		http.csrf(csrf->csrf.disable())
+		.authorizeHttpRequests(auth->auth
+				.requestMatchers("/users/**")
+				.permitAll()
+				
+				//ADMIN can access POST,GET,PUT and DELETE
+				.requestMatchers(HttpMethod.POST, "/books/**")
+				.hasRole("ADMIN")
+				
+				.requestMatchers(HttpMethod.GET, "/books/**")
+				.hasAnyRole("ADMIN","USER")
+				
+				.requestMatchers(HttpMethod.PUT, "/books/**")
+				.hasRole("ADMIN")
+				
+				.requestMatchers(HttpMethod.DELETE, "/books/**")
+				.hasRole("ADMIN")
+				
+				.anyRequest()
+				.authenticated()
+		).oauth2ResourceServer(oauth->oauth
+				.jwt(jwt->jwt.decoder(null).jwtAuthenticationConverter(null))
+				
+		);
+		return http.build();
+	 }
+	
+	@Bean
+	JwtDecoder decoder() {
+		return token -> {
+			Claims claims = JWT.validateToken(token);
+			
+		}
+	}
+
+}
